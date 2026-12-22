@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from app.models.task_model import TaskModel
+from app.models import task_model
 
 task_bp = Blueprint(
     "tasks",
@@ -58,5 +59,19 @@ def init_task_routes(db):
             "task_id": task_id
         }), 201
 
-    return task_bp
+    @task_bp.route("/", methods=["GET"])
+    @jwt_required()
+    
+    def get_tasks():
+    
+        user_id = get_jwt_identity()
+    
+        tasks = task_model.get_user_tasks(user_id)
+    
+        return jsonify({
+            "message": "Tasks fetched successfully",
+            "total_tasks": len(tasks),
+            "tasks": tasks
+        }), 200
 
+    return task_bp
