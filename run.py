@@ -3,6 +3,7 @@ from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 from flask_jwt_extended import JWTManager
 from app.routes.auth_routes import init_auth_routes
+from app.routes.task_routes import init_task_routes
 
 from config import Config
 
@@ -18,10 +19,13 @@ mongo_client = MongoClient(
 db = mongo_client[app.config["MONGO_DB"]]
 
 auth_bp = init_auth_routes(db)
-
 app.register_blueprint(auth_bp)
 
+task_bp = init_task_routes(db)
+app.register_blueprint(task_bp)
+
 jwt = JWTManager(app)
+
 
 @app.route("/")
 def home():
