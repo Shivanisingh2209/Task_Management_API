@@ -19,3 +19,8 @@ class UserModel:
         result = self.collection.insert_one(user)
 
         return str(result.inserted_id)
+
+    def find_by_email(self, email):
+        return self.collection.find_one({
+            "email": email
+        })
