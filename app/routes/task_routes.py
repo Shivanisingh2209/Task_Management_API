@@ -74,4 +74,55 @@ def init_task_routes(db):
             "tasks": tasks
         }), 200
 
+    @task_bp.route("<task_id>", methods=["PUT"])
+    @jwt_required()
+    def update_task(task_id):
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict) or not data:
+            return jsonify({"message": "Invalid or empty json"}), 400
+
+        allowed_fields = ["title", "description", "status", "priority"]
+
+        update_data = {}
+
+        for field in allowed_fields:
+            if field in data:
+                update_data[field] = data[field]
+
+            if not update_data:
+                return jsonify({"message": "No valid fields provided"}), 400
+
+            if "title" in update_data:
+                if not isinstance(update_data["title"], str) or not update_data["title"].strip():
+                    return jsonify({"message": "Title cannot be empty"}), 400
+                update_data["title"] = update_data["title"].strip()
+
+            if "description" in update_data:
+                if not isinstance(update_data["description"], str) or not update_data["title"].strip():
+                    return jsonify({"message": "Description must be a string"}), 400
+
+            if "status" in update_data:
+                if update_data["status"] not in ["Pending", "In Progress", "Completed"]:
+                    return jsonify({"message": "Invalid task status"}), 400
+
+            if "priority" in update_data:
+                if update_data["priority"] not in ["Low", "Medium", "High"]:
+                    return jsonify({"message": "Invalid priority"}), 400
+
+        user_id = get_jwt_identity()
+
+        matched_count = task_model.update_task(
+            task_id,
+            user_id,
+            update_data
+        )
+
+        if matched_count == 0:
+            return jsonify({"message": "Task not found"}), 404
+
+        return jsonify({
+            "message": "Task updated successfully"
+        }), 200
+
     return task_bp

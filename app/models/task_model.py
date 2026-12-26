@@ -1,5 +1,6 @@
 
-
+from bson import ObjectId
+from bson.errors import InvalidId
 from datetime import datetime, timezone
 
 
@@ -45,3 +46,24 @@ class TaskModel:
             })
 
         return task_list
+
+    def update_task(self, task_id, user_id, update_data):
+
+        try:
+            result = self.collection.update_one(
+                {
+                    "_id": ObjectId(task_id),
+                    "user_id": user_id
+                },
+                {
+                    "$set": {
+                        **update_data,
+                        "updated_at": datetime.now(timezone.utc)
+                    }
+                }
+            )
+    
+            return result.matched_count
+    
+        except InvalidId:
+            return 0
