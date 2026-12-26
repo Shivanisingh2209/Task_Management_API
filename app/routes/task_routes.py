@@ -125,4 +125,23 @@ def init_task_routes(db):
             "message": "Task updated successfully"
         }), 200
 
+    @task_bp.route("/<task_id>", methods = ["DELETE"])
+    @jwt_required()
+    def delete_task(task_id):
+
+        user_id = get_jwt_identity()
+        deleted_count = task_model.delete_task(
+            task_id,
+            user_id
+        )
+
+        if deleted_count == 0:
+            return jsonify({
+                "message": "Task not found"
+            }), 404
+
+        return jsonify({
+            "message": "Task deleted successfully"
+        }), 200
+
     return task_bp

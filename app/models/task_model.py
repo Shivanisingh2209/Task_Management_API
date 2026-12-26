@@ -67,3 +67,15 @@ class TaskModel:
     
         except InvalidId:
             return 0
+
+    def delete_task(self, task_id, user_id):
+        try:
+            result = self.collection.delete_one({
+                "_id": ObjectId(task_id),
+                "user_id": user_id
+            })
+
+            return result.deleted_count
+
+        except InvalidId:
+            return 0
