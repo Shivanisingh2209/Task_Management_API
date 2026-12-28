@@ -1,4 +1,4 @@
-
+import re
 from bson import ObjectId
 from bson.errors import InvalidId
 from datetime import datetime, timezone
@@ -79,3 +79,37 @@ class TaskModel:
 
         except InvalidId:
             return 0
+
+    def get_filtered_tasks(self, user_id, search=None, status=None, priority=None):
+        query = {
+            "user_id": user_id
+        }
+
+        if search:
+            query["title"] = {
+                "$regex": re.escape(search),
+                "$options": "i"
+            }
+
+        if status:
+            query["status"] = status
+
+        if priority:
+            query["priority"] = priority
+
+        tasks = self.collection.find(query)
+
+        task_list = []
+
+        for task in tasks:
+            task_list.append({
+                "id": str(task["_id"]),
+                "title": task.get("title", ""),
+                "description": task.get("description", ""),
+                "status": task.get("status", "Pending"),
+                "priority": task.get("priority", "Medium"),
+                "created_at": task["created_at"].isoformat() if task.get("created_at") else None,
+                "updated_at": task["updated_at"].isoformat() if task.get("updated_at") else None
+            })
+
+        return task_list

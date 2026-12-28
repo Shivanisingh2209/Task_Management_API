@@ -61,13 +61,35 @@ def init_task_routes(db):
 
     @task_bp.route("/", methods=["GET"])
     @jwt_required()
-    
     def get_tasks():
     
         user_id = get_jwt_identity()
+
+        search = request.args.get("search")
+        status = request.args.get("status")
+        priority = request.args.get("priority")
+
+        allowed_status = ["Pending", "In Progress", "Completed"]
+
+        if status and status not in allowed_status:
+            return jsonify({
+                "message": "Invalid status"
+            }), 400
+
+        allowed_priority = ["Low", "Medium", "High"]
+
+        if priority and priority not in allowed_priority:
+            return jsonify({
+                "message": "Invalid Priority"
+            }), 400
     
-        tasks = task_model.get_user_tasks(user_id)
-    
+        tasks = task_model.get_filtered_tasks(
+            user_id,
+            search,
+            status,
+            priority
+        )
+
         return jsonify({
             "message": "Tasks fetched successfully",
             "total_tasks": len(tasks),
