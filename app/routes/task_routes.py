@@ -69,6 +69,22 @@ def init_task_routes(db):
         status = request.args.get("status")
         priority = request.args.get("priority")
 
+        page = request.args.get("page", default=1, type=int)
+        per_page = request.args.get("per_page", default=10, type=int)
+
+        sort_by = request.args.get("sort_by", "created_at")
+        sort_order = request.args.get("sort_order", "desc")
+
+        if page < 1:
+            return jsonify({
+                "message": "Page must be at least 1"
+            }), 400
+
+        if per_page < 1 or per_page > 100:
+            return jsonify({
+                "message": "per_page must be between 1 and 100"
+            }), 400
+
         allowed_status = ["Pending", "In Progress", "Completed"]
 
         if status and status not in allowed_status:
@@ -82,18 +98,45 @@ def init_task_routes(db):
             return jsonify({
                 "message": "Invalid Priority"
             }), 400
+
+        allowed_sort_fields = ["created_at", "title"]
+
+        if sort_by not in allowed_sort_fields:
+            return jsonify({
+                "message": "Invalid sorting field"
+            }), 400
+
+        if sort_order not in ["asc", "desc"]:
+            return jsonify({
+                "message": "Sort order must be asc or desc"
+            }), 400
     
-        tasks = task_model.get_filtered_tasks(
-            user_id,
-            search,
-            status,
-            priority
+        result = task_model.get_filtered_tasks(
+            user_id=user_id,
+            search=search,
+            status=status,
+            priority=priority,
+            page=page,
+            per_page=per_page,
+            sort_by=sort_by,
+            sort_order=sort_order
+        )
+
+        total_tasks = result["total_tasks"]
+
+        total_pages = (
+            (total_tasks + per_page -1)
         )
 
         return jsonify({
             "message": "Tasks fetched successfully",
-            "total_tasks": len(tasks),
-            "tasks": tasks
+            "pagination": {
+                "current_page": page,
+                "per_page": per_page,
+                "total_tasks": total_tasks,
+                "total_pages": total_pages
+            },
+            "tasks": result["tasks"]
         }), 200
 
     @task_bp.route("<task_id>", methods=["PUT"])

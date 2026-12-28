@@ -80,7 +80,18 @@ class TaskModel:
         except InvalidId:
             return 0
 
-    def get_filtered_tasks(self, user_id, search=None, status=None, priority=None):
+    def get_filtered_tasks(
+            self, 
+            user_id, 
+            search=None, 
+            status=None, 
+            priority=None,
+            page=1,
+            per_page=10,
+            sort_by="created_at",
+            sort_order="desc"
+        ):
+
         query = {
             "user_id": user_id
         }
@@ -97,7 +108,18 @@ class TaskModel:
         if priority:
             query["priority"] = priority
 
-        tasks = self.collection.find(query)
+        skip = (page - 1) * per_page
+
+        sort_direction = 1 if sort_order == "asc" else -1
+
+        total_tasks = self.collection.count_documents(query)
+
+        tasks = self.collection.find(query).sort(
+            [
+                (sort_by, sort_direction),
+                ("_id", 1)
+            ]
+        ).skip(skip).limit(per_page)
 
         task_list = []
 
@@ -108,8 +130,17 @@ class TaskModel:
                 "description": task.get("description", ""),
                 "status": task.get("status", "Pending"),
                 "priority": task.get("priority", "Medium"),
-                "created_at": task["created_at"].isoformat() if task.get("created_at") else None,
-                "updated_at": task["updated_at"].isoformat() if task.get("updated_at") else None
+                "created_at": (
+                    task["created_at"].isoformat() 
+                    if task.get("created_at") else None
+                ),
+                "updated_at": (
+                    task["updated_at"].isoformat() 
+                    if task.get("updated_at") else None
+                )
             })
 
-        return task_list
+        return {
+            "tasks": task_list,
+            "total_tasks": total_tasks
+        }
